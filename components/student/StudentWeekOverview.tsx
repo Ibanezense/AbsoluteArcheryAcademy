@@ -58,7 +58,7 @@ export function StudentWeekOverview({ studentId }: { studentId: string }) {
       <div className="flex items-end justify-between gap-3">
         <div>
           <h2 className="text-lg font-black tracking-[-0.03em]">Mi semana</h2>
-          <p className="text-xs text-textsec">{overview.weekly_completed} de {overview.weekly_target || '—'} cupos normales ocupados esta semana</p>
+          <p className="text-xs text-textsec">{overview.weekly_completed} clases normales esta semana</p>
         </div>
         <p className="text-right text-xs font-bold text-textsec">
           {overview.normal_classes_remaining} normales · {overview.recovery_classes_remaining} recuperación
