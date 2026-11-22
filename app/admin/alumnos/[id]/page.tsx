@@ -76,6 +76,7 @@ import {
   filterAttendance,
   getBowFlags,
   getMembershipDisplayFields,
+  getMembershipPaymentStatus,
   getStudentBowUsage,
   selectPendingBookings,
   summarizeAttendance,
@@ -816,6 +817,10 @@ export default function AdminAlumnoDetailPage({ params }: { params: { id: string
         ? Math.min(basePrice, discountValue)
         : 0
     const finalAmount = Math.max(basePrice - discountAmount, 0)
+    if (assignmentForm.payment_received && Math.round(Number(assignmentForm.payment_amount || finalAmount) * 100) !== Math.round(finalAmount * 100)) {
+      toast.push({ message: 'Registra el pago completo o deja la membresía pendiente de pago.', type: 'error' })
+      return
+    }
 
     try {
       setAssignmentSaving(true)
@@ -826,6 +831,7 @@ export default function AdminAlumnoDetailPage({ params }: { params: { id: string
         startDate: assignmentForm.start_date,
         periodCount: 1,
         totalAmountPerCycle: finalAmount,
+        paymentPending: !assignmentForm.payment_received && finalAmount > 0,
         batchPaymentAmount: assignmentForm.payment_received
           ? Number(assignmentForm.payment_amount || finalAmount)
           : 0,
@@ -1163,6 +1169,7 @@ export default function AdminAlumnoDetailPage({ params }: { params: { id: string
         <MembershipTab
           studentName={data.full_name}
           memberships={data.memberships}
+          payments={data.payments}
           membershipStatusesById={membershipStatusesById}
           availableClassesById={data.available_classes_by_id}
           plans={(plansQuery.data || []).filter((plan) => plan.is_active)}
@@ -1598,6 +1605,7 @@ function LegacyMembershipTab({
 function MembershipTab({
   studentName,
   memberships,
+  payments,
   membershipStatusesById,
   availableClassesById,
   plans,
@@ -1620,6 +1628,7 @@ function MembershipTab({
 }: {
   studentName: string
   memberships: StudentMembershipSummary[]
+  payments: StudentDetailData['payments']
   membershipStatusesById: Record<string, string>
   availableClassesById: Record<string, number>
   plans: MembershipPlan[]
@@ -1669,6 +1678,7 @@ function MembershipTab({
                   <th className="px-5 py-4">Número de documento</th>
                   <th className="px-5 py-4">Estado</th>
                   <th className="px-5 py-4">Origen</th>
+                  <th className="px-5 py-4">Estado de pago</th>
                   <th className="px-5 py-4">Tipo de pago</th>
                   <th className="px-5 py-4 text-right">Acciones</th>
                 </tr>
@@ -1676,6 +1686,7 @@ function MembershipTab({
               <tbody className="divide-y divide-slate-100">
                 {memberships.map((membership) => {
                   const display = getMembershipDisplayFields(membership)
+                  const paymentStatus = getMembershipPaymentStatus(membership, payments)
                   const queueStatus = membershipStatusesById[membership.id] || membership.status
                   const availableClasses = availableClassesById[membership.id] || 0
                   return (
@@ -1685,7 +1696,8 @@ function MembershipTab({
                       <td className="whitespace-nowrap px-5 py-5 font-semibold text-slate-700">{formatDate(membership.end_date)}</td>
                       <td className="whitespace-nowrap px-5 py-5 font-mono text-xs font-semibold text-blue-600">{display.documentNumber}</td>
                       <td className="px-5 py-5"><div className="flex flex-wrap gap-2"><OperationalStatusBadge label={statusLabel(queueStatus)} tone={statusTone(queueStatus)} />{display.frozen && <OperationalStatusBadge label="Congelada" tone="info" />}</div></td>
-                      <td className="px-5 py-5"><OperationalStatusBadge label={membership.membership_origin === 'gift' ? 'Obsequio' : 'Pagada'} tone={membership.membership_origin === 'gift' ? 'info' : 'neutral'} /></td>
+                      <td className="px-5 py-5"><OperationalStatusBadge label={membership.membership_origin === 'gift' ? 'Obsequio' : 'Venta'} tone={membership.membership_origin === 'gift' ? 'info' : 'neutral'} /></td>
+                      <td className="px-5 py-5"><OperationalStatusBadge label={paymentStatus.label} tone={paymentStatus.tone} /></td>
                       <td className="whitespace-nowrap px-5 py-5 font-semibold text-slate-700">{display.paymentType}</td>
                       <td className="relative px-5 py-5 text-right">
                         <button type="button" aria-label={`Acciones de ${membership.custom_name}`} aria-expanded={membershipMenuId === membership.id} onClick={() => setMembershipMenuId(membershipMenuId === membership.id ? null : membership.id)} className="grid h-10 w-10 place-items-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:border-accent/40 hover:text-accent ml-auto"><MoreHorizontal className="h-5 w-5" /></button>

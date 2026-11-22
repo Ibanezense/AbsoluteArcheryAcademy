@@ -35,6 +35,18 @@ export function getStudentBowUsage({
   }
 }
 
+export function getMembershipPaymentStatus(
+  membership: { id: string; membership_origin: 'paid' | 'gift' },
+  payments: Pick<StudentPaymentSummary, 'student_membership_id' | 'payment_status'>[],
+): { label: string; tone: 'success' | 'warning' | 'danger' | 'neutral' } {
+  if (membership.membership_origin === 'gift') return { label: 'No aplica', tone: 'neutral' }
+  const statuses = payments.filter((payment) => payment.student_membership_id === membership.id).map((payment) => payment.payment_status)
+  if (statuses.includes('late')) return { label: 'Pago vencido', tone: 'danger' }
+  if (statuses.includes('pending')) return { label: 'Pendiente de pago', tone: 'warning' }
+  if (statuses.includes('paid')) return { label: 'Pagada', tone: 'success' }
+  return { label: 'Sin registro', tone: 'neutral' }
+}
+
 export function getMembershipDisplayFields(membership: {
   id: string
   document_number: string | null

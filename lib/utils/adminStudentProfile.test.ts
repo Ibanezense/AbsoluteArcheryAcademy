@@ -4,6 +4,7 @@ import {
   filterAttendance,
   getBowFlags,
   getMembershipDisplayFields,
+  getMembershipPaymentStatus,
   getStudentBowUsage,
   selectPendingBookings,
   summarizeAttendance,
@@ -80,5 +81,19 @@ describe('student profile selectors', () => {
       discountLabel: 'Sin descuento',
       frozen: false,
     })
+  })
+})
+
+
+describe('membership payment status', () => {
+  const sale = { id: 'm1', membership_origin: 'paid' as const }
+  it('shows the actual payment state independently of the membership origin', () => {
+    expect(getMembershipPaymentStatus(sale, [{ student_membership_id: 'm1', payment_status: 'pending' }])).toEqual({ label: 'Pendiente de pago', tone: 'warning' })
+    expect(getMembershipPaymentStatus(sale, [{ student_membership_id: 'm1', payment_status: 'paid' }])).toEqual({ label: 'Pagada', tone: 'success' })
+    expect(getMembershipPaymentStatus(sale, [{ student_membership_id: 'm1', payment_status: 'late' }])).toEqual({ label: 'Pago vencido', tone: 'danger' })
+  })
+  it('does not assume payment when there is no matching record', () => {
+    expect(getMembershipPaymentStatus(sale, [{ student_membership_id: 'm2', payment_status: 'paid' }])).toEqual({ label: 'Sin registro', tone: 'neutral' })
+    expect(getMembershipPaymentStatus({ id: 'm1', membership_origin: 'gift' }, [])).toEqual({ label: 'No aplica', tone: 'neutral' })
   })
 })
