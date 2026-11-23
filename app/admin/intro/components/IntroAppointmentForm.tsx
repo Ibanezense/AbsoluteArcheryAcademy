@@ -8,6 +8,8 @@ import { IntroClassesService, type IntroAppointmentDetails, type IntroClassType,
 import { calendarDate, calendarDayLabel, calendarTime, weekDates, type IntroAppointment, type IntroCalendarSession, type IntroState } from '@/lib/utils/introCalendar'
 import IntroDialog from './IntroDialog'
 
+const DEFAULT_TRIAL_PRICE = 30
+
 export default function IntroAppointmentForm({ client, initialSession, initialDate, initialLocationId, requestedState, collectPayment = false, onClose, onSave }: {
   client?: IntroAppointment; initialSession?: IntroCalendarSession; initialDate?: string; initialLocationId?: string; requestedState?: IntroState; collectPayment?: boolean;
   onClose: () => void; onSave: (details: IntroAppointmentDetails, sessionId: string, requestId: string) => Promise<void>;
@@ -21,7 +23,7 @@ export default function IntroAppointmentForm({ client, initialSession, initialDa
     const type = client?.intro_class_type || 'paid'
     const payment = type !== 'paid' ? 'not_applicable' : collectPayment ? 'paid' : client?.payment_status || 'pending'
     return { fullName: client?.full_name || '', age: client?.age || 0, phone: client?.phone || '', dni: client?.dni || '',
-      amountPaid: type === 'paid' ? Number(client?.amount_paid) || 45 : 0,
+      amountPaid: type === 'paid' ? Number(client?.amount_paid) || DEFAULT_TRIAL_PRICE : 0,
       paymentMethod: collectPayment ? '' : payment === 'paid' ? client?.payment_method !== 'not_applicable' && client?.payment_method || 'transferencia' : 'not_applicable',
       introClassType: type, paymentStatus: payment, courtesyReason: client?.courtesy_reason || '',
       payOnSite: payment === 'pending' && Boolean(client?.pay_on_site),
@@ -39,7 +41,7 @@ export default function IntroAppointmentForm({ client, initialSession, initialDa
     ? { session_id: client.session_id, start_at: client.session_start, end_at: client.session_end, available: 0, can_book: false } : null
   const options = currentAssignment && !slots.some((slot) => slot.session_id === currentAssignment.session_id) ? [currentAssignment, ...slots] : slots
   const patch = (value: Partial<IntroAppointmentDetails>) => setDetails((previous) => ({ ...previous, ...value }))
-  const setType = (type: IntroClassType) => patch({ introClassType: type, amountPaid: type === 'paid' ? details.amountPaid || 45 : 0,
+  const setType = (type: IntroClassType) => patch({ introClassType: type, amountPaid: type === 'paid' ? details.amountPaid || DEFAULT_TRIAL_PRICE : 0,
     paymentStatus: type === 'paid' ? 'pending' : 'not_applicable', paymentMethod: 'not_applicable', payOnSite: false,
     courtesyReason: type === 'courtesy' ? details.courtesyReason : '' })
   const setPayment = (payment: IntroPaymentStatus) => patch({ paymentStatus: payment,
