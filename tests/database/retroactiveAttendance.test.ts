@@ -37,6 +37,7 @@ it('lets only administrators regularize a past class once without losing it at d
     const migration = 'supabase/migrations/20261022150600_admin_retroactive_attendance.sql'
     await db.exec(readFileSync(migration, 'utf8'))
     await db.exec(readFileSync('supabase/migrations/20261120031800_admin_attendance_turn_guard.sql', 'utf8'))
+    await db.exec(readFileSync('supabase/migrations/20261129035843_attendance_close_at_lima_midnight.sql', 'utf8'))
     await db.query("INSERT INTO sessions VALUES($1,now()+interval '1 hour',now()+interval '2 hours')", [id(30)])
     await db.query("INSERT INTO bookings(id,student_id,session_id,status,active_membership_id) VALUES($1,$2,$3,'reserved',$4)", [id(31), id(2), id(30), id(4)])
     await expect(db.query('SELECT admin_mark_attendance($1,true)', [id(31)])).rejects.toThrow('cuando empiece el turno')
@@ -72,6 +73,15 @@ it('lets only administrators regularize a past class once without losing it at d
     expect((await db.query('SELECT status FROM bookings WHERE id=$1', [id(13)])).rows[0]).toEqual({ status: 'cancelled' })
     expect((await db.query("SELECT has_function_privilege('authenticated','public.set_admin_retroactive_attendance()','execute') allowed")).rows[0]).toEqual({ allowed: false })
     await db.exec(`SELECT set_config('test.actor','${id(1)}',false)`)
+    // A finished session remains markable on the same Lima day after the close job runs.
+    await db.query("INSERT INTO sessions VALUES($1,((now() AT TIME ZONE 'America/Lima')::date::timestamp AT TIME ZONE 'America/Lima'),now()-interval '1 second')", [id(40)])
+    await db.query("INSERT INTO bookings(id,student_id,session_id,status,active_membership_id,credit_kind) VALUES($1,$2,$3,'reserved',$4,'normal')", [id(41), id(2), id(40), id(4)])
+    await db.query('SELECT close_unattended_daily_bookings()')
+    expect((await db.query('SELECT status FROM bookings WHERE id=$1', [id(41)])).rows[0]).toEqual({ status: 'reserved' })
+    await db.query('SELECT admin_mark_attendance($1,true)', [id(41)])
+    await db.query('SELECT admin_mark_attendance($1,true)', [id(41)])
+    expect((await db.query('SELECT status FROM bookings WHERE id=$1', [id(41)])).rows[0]).toEqual({ status: 'attended' })
+    expect((await db.query('SELECT count(*)::int n FROM student_credit_ledger WHERE booking_id=$1', [id(41)])).rows[0]).toEqual({ n: 1 })
     await db.exec('UPDATE student_memberships SET classes_remaining=0')
     await expect(db.query('SELECT admin_mark_attendance($1,true)', [id(12)])).rejects.toThrow('saldo disponible')
     await db.exec('UPDATE student_memberships SET classes_remaining=3')

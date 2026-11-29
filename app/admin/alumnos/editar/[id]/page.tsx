@@ -17,6 +17,7 @@ import { studentKeys } from '@/lib/queries/studentQueries'
 import { invalidateStudentBirthdayQueries } from '@/lib/utils/invalidateStudentBirthdays'
 import StudentLocationSelect from '@/components/admin/StudentLocationSelect'
 import GuardianDniInput from '@/components/admin/GuardianDniInput'
+import StudentDniInput from '@/components/admin/StudentDniInput'
 import { guardianAccessPayload, normalizeGuardianContact, resolveGuardianContact } from '@/lib/utils/studentGuardianContact'
 import { calculateAge } from '@/lib/utils/dateUtils'
 import { buildStudentCategory, STUDENT_DIVISIONS, STUDENT_GENDERS } from '@/lib/utils/studentCategory'
@@ -117,6 +118,7 @@ export default function AdminAlumnoEditorPage() {
   const [accountMode, setAccountMode] = useState<AccountMode>('guardian_only')
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
   const [createdCodes, setCreatedCodes] = useState<CreatedCodes | null>(null)
   const [matches, setMatches] = useState<Awaited<ReturnType<typeof findIntroEnrollmentMatches>>>([])
   const [differentPerson, setDifferentPerson] = useState('')
@@ -260,6 +262,7 @@ export default function AdminAlumnoEditorPage() {
 
   async function submitForm() {
     if (saving) return
+    setSaveError(null)
     if (!canSubmit) {
       toast.push({ message: 'Completa los campos obligatorios.', type: 'error' })
       return
@@ -363,7 +366,9 @@ export default function AdminAlumnoEditorPage() {
         detailQuery.refetch(),
       ])
     } catch (error: any) {
-      toast.push({ message: error.message || 'No se pudo guardar el alumno.', type: 'error' })
+      const message = error.message || 'No se pudo guardar el alumno.'
+      setSaveError(message)
+      toast.push({ message, type: 'error' })
     } finally {
       setSaving(false)
     }
@@ -397,6 +402,7 @@ export default function AdminAlumnoEditorPage() {
               {saving ? 'Guardando...' : 'Guardar'}
             </button>
           </div>
+          {saveError && <p role="alert" className="mt-3 rounded-xl bg-red-50 p-3 text-sm font-medium text-red-700">{saveError}</p>}
         </section>
 
         {trialBookingId && <section id="intro-enrollment-matches" className="scroll-mt-20 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-950">
@@ -475,15 +481,7 @@ export default function AdminAlumnoEditorPage() {
                           onChange={(event) => setStudentForm((current) => ({ ...current, date_of_birth: event.target.value }))}
                         />
                       </div>
-                      <div className="grid gap-2">
-                        <label className="text-sm text-textsec">DNI</label>
-                        <input
-                          className="input"
-                          value={studentForm.dni}
-                          maxLength={8}
-                          onChange={(event) => setStudentForm((current) => ({ ...current, dni: event.target.value }))}
-                        />
-                      </div>
+                      <StudentDniInput value={studentForm.dni} onChange={(dni) => setStudentForm((current) => ({ ...current, dni }))} />
                       <div className="grid gap-2">
                         <label className="text-sm text-textsec">Edad</label>
                         <input
@@ -773,6 +771,7 @@ export default function AdminAlumnoEditorPage() {
               </div>
             </section>
 
+            {saveError && <p className="rounded-xl bg-red-50 p-3 text-sm font-medium text-red-700">{saveError}</p>}
             <div className="flex flex-col gap-3 sm:flex-row">
               <button className="btn inline-flex items-center justify-center gap-2" onClick={submitForm} disabled={saving || !canSubmit}>
                 <Save className="h-4 w-4" />
