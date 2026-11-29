@@ -98,7 +98,7 @@ describe('admin student membership queue', () => {
     expect(page).toContain('Programada')
     expect(page).toContain('En espera')
     expect(page).toContain('Obsequio')
-    expect(page).toContain('Pagada')
+    expect(page).toContain('getMembershipPaymentStatus')
     expect(page).toContain('membershipStatusesById')
     expect(page).toContain('available_classes_by_id')
     expect(page).toContain('libres de')
