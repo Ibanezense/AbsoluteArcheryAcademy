@@ -20,6 +20,7 @@ import {
 } from 'lucide-react'
 import { PendingMembershipPayments } from '@/components/admin/PendingMembershipPayments'
 import CollectionsPanel from './CollectionsPanel'
+import { FinanceReceipt, FinanceReceiptsProvider } from './FinanceReceipts'
 import { AdminFilterBar } from '@/components/admin/AdminFilterBar'
 import { formatAdminMoney, paymentMethodLabel } from '@/lib/utils/adminPresentation'
 import { getLimaDateKey } from '@/lib/utils/membershipCycles'
@@ -405,6 +406,7 @@ function FinanceMovementTable({
               <th className="px-5 py-4 text-right">Monto</th>
               <th className="px-5 py-4">Metodo</th>
               <th className="px-5 py-4">Estado</th>
+              <th className="px-5 py-4">Comprobante</th>
               <th className="px-5 py-4">Referencia</th>
               <th className="px-5 py-4 text-right">Accion</th>
             </tr>
@@ -424,6 +426,7 @@ function FinanceMovementTable({
                 <td className="px-5 py-4 text-right font-heading text-lg font-black tracking-[-0.04em] text-slate-950">{money(record.amount_paid)}</td>
                 <td className="px-5 py-4 text-slate-600">{paymentMethodLabel(record.payment_method)}</td>
                 <td className="px-5 py-4"><FinanceStatusBadge status={record.payment_status} /></td>
+                <td className="px-5 py-4"><FinanceReceipt paymentId={record.payment_id} paymentKind={movementKind(record)} name={record.student_name} /></td>
                 <td className="px-5 py-4"><SensitiveValue value={record.payment_id} /></td>
                 <td className="px-5 py-4 text-right">
                   <button type="button" onClick={() => onSelect(record)} className="inline-flex min-h-11 items-center gap-2 rounded-2xl border border-slate-200 px-4 text-sm font-black text-slate-700">
@@ -451,6 +454,7 @@ function FinanceMovementCard({ record, onSelect }: { record: FinanceRecord; onSe
         <p className="shrink-0 text-base font-bold tabular-nums text-slate-950">{money(record.amount_paid)}</p>
       </div>
       <p className="mt-2 break-words text-sm text-slate-600">{record.plan_name} · {paymentMethodLabel(record.payment_method)}</p>
+      <div className="mt-1"><FinanceReceipt paymentId={record.payment_id} paymentKind={movementKind(record)} name={record.student_name} /></div>
       <div className="mt-2 flex items-center justify-between gap-2">
         <FinanceStatusBadge status={record.payment_status} />
         <button type="button" onClick={() => onSelect(record)} aria-label={`Ver detalle de ${record.student_name}`} className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">
@@ -548,6 +552,10 @@ function FinanceMobileSummary({
 }
 
 export default function FinancesClient() {
+  return <FinanceReceiptsProvider><FinancesContent /></FinanceReceiptsProvider>
+}
+
+function FinancesContent() {
   const [section, setSection] = useState<'collections' | 'sales' | 'pending'>('collections')
   const [filters, setFilters] = useState<FinanceFiltersState>(initialFilters)
   const [records, setRecords] = useState<FinanceRecord[]>([])
