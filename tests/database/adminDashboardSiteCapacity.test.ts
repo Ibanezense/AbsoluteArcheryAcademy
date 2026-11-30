@@ -32,5 +32,9 @@ it('reports overlapping reservations by site without treating unknown bows as av
     `)
     const overlap = await db.query<any>("select * from public.admin_dashboard_site_capacity() where session_id='00000000-0000-0000-0000-000000000012'")
     expect(overlap.rows[0]).toMatchObject({ occupied_people: 3, academy_bows_in_use: 1, unknown_bow_usage: 1 })
+    const sql = readFileSync('supabase/migrations/20261129131147_assigned_bows_separate_capacity.sql', 'utf8')
+    await db.exec(sql.slice(sql.indexOf('CREATE OR REPLACE FUNCTION public.admin_dashboard_site_capacity()')))
+    const corrected = await db.query<any>("select * from public.admin_dashboard_site_capacity() where session_id='00000000-0000-0000-0000-000000000012'")
+    expect(corrected.rows[0]).toMatchObject({ occupied_people: 3, academy_bows_in_use: 0, unknown_bow_usage: 1 })
   } finally { await db.close() }
 }, 30000)
