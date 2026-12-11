@@ -1,0 +1,7 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {reviewFinancialSnapshot} from '../src/financial-snapshot.mjs'
+const fixture=()=>({payments:[{kind:'membership',id:'m',studentId:'s',amount:'50.00',currency:'PEN',status:'paid',paidAt:'2026-12-01T10:00:00Z'},{kind:'intro',id:'i',introClientId:'c',amount:'30.00',currency:null,status:'pending',paidAt:'2026-12-02T10:00:00Z'}],receipts:[{kind:'membership',paymentId:'m',type:'boleta',number:'B001-1'}]})
+test('separa ingreso confirmado de pagos pendientes con fecha',()=>{const result=reviewFinancialSnapshot(fixture());assert.equal(result.ok,true);assert.equal(result.totals.paidPenCents,5000);assert.equal(result.counts.intro.pending,1);assert.equal(result.warnings.length,1);assert.equal(result.receiptCount,1)})
+test('detiene comprobantes huérfanos, duplicados y pagos sin fecha',()=>{const value=fixture();value.payments[0].paidAt=null;value.receipts.push({kind:'intro',paymentId:'missing',type:'boleta',number:'1'});value.receipts.push({...value.receipts[0]});const result=reviewFinancialSnapshot(value);assert.equal(result.ok,false);assert.match(result.errors.join(' '),/falta fecha|no encontrado|duplicado/)})
+test('no supone moneda para pagos de prueba sin moneda en origen',()=>{const value=fixture();value.payments[1].status='paid';const result=reviewFinancialSnapshot(value);assert.equal(result.ok,true);assert.equal(result.totals.paidPenCents,5000);assert.equal(result.totals.paidCurrencyUnspecifiedCents,3000);assert.match(result.warnings.join(' '),/moneda no registrada/)})

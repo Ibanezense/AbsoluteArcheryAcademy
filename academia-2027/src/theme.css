@@ -1,0 +1,28 @@
+/* Tokens del sistema visual aprobado. No contiene datos de alumnos. */
+:root {
+  --academy-orange: #f97316;
+  --academy-orange-active: #ea580c;
+  --academy-orange-text: #9d4300;
+  --academy-ink: #111827;
+  --academy-muted: #64748b;
+  --academy-background: #f8fafc;
+  --academy-card: #fff;
+  --academy-border: #e2e8f0;
+  --academy-success: #12853d;
+  --academy-warning: #ae5f05;
+  --academy-error: #dc2626;
+  --academy-info: #2563eb;
+  --academy-radius-control: 8px;
+  --academy-radius-card: 16px;
+  --academy-shadow-card: 0 1px 2px rgb(17 24 39 / 5%);
+  --academy-font-body: 'Inter', sans-serif;
+  --academy-font-display: 'Bebas Neue', sans-serif;
+  color-scheme: light;
+}
+
+.academy-tabular { font-variant-numeric: tabular-nums; }
+.academy-touch { min-width: 44px; min-height: 44px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .academy-animated { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

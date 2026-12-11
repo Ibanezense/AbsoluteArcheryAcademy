@@ -1,0 +1,10 @@
+export async function getAdminStudentProfile(db,id){
+ const row=await db.prepare(`SELECT s.id,s.full_name,s.dni,s.phone,s.email,s.birth_date,s.admission_date,s.medical_notes,s.home_location_id,s.bow_use,s.account_access_blocked,l.name AS location,d.gender,d.division,d.category,d.level,d.dominant_hand,d.distance_m,d.bow_type,d.bow_poundage,d.brace,d.draw_length,d.guardian_name,d.guardian_phone,d.guardian_email,d.guardian_dni FROM students s LEFT JOIN locations l ON l.id=s.home_location_id LEFT JOIN student_profile_details d ON d.student_id=s.id WHERE s.id=?`).bind(id).first()
+ return row?{id:row.id,fullName:row.full_name,dni:row.dni,phone:row.phone,email:row.email,birthDate:row.birth_date,admissionDate:row.admission_date,medicalNotes:row.medical_notes,locationId:row.home_location_id,location:row.location,bowUse:row.bow_use,accessBlocked:!!row.account_access_blocked,gender:row.gender,division:row.division,category:row.category,level:row.level,dominantHand:row.dominant_hand,distanceM:row.distance_m,bowType:row.bow_type,bowPoundage:row.bow_poundage,brace:row.brace,drawLength:row.draw_length,guardianName:row.guardian_name,guardianPhone:row.guardian_phone,guardianEmail:row.guardian_email,guardianDni:row.guardian_dni}:null
+}
+export async function saveAdminStudentDetails(db,b){
+ const columns={gender:'gender',division:'division',category:'category',level:'level',dominantHand:'dominant_hand',distanceM:'distance_m',bowType:'bow_type',bowPoundage:'bow_poundage',brace:'brace',drawLength:'draw_length',guardianName:'guardian_name',guardianPhone:'guardian_phone',guardianEmail:'guardian_email',guardianDni:'guardian_dni'}
+ const fields=Object.keys(columns).filter(k=>Object.hasOwn(b,k)),names=fields.map(k=>columns[k]),values=fields.map(k=>b[k]===''?null:b[k])
+ const r=await db.prepare(`INSERT INTO student_profile_details(student_id,${names.join(',')}) SELECT ?,${names.map(()=>'?').join(',')} WHERE EXISTS(SELECT 1 FROM students WHERE id=?) ON CONFLICT(student_id) DO UPDATE SET ${names.map(c=>`${c}=excluded.${c}`).join(',')}`).bind(b.studentId,...values,b.studentId).run()
+ return r.meta.changes===1
+}
