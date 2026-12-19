@@ -1,0 +1,14 @@
+#student-booking-form .pc-footer button[type=submit]{
+ display:inline-flex;align-items:center;justify-content:center;gap:9px;
+ flex:0 0 auto;width:auto;max-width:100%;min-height:46px;padding:12px 22px;
+ border:0;border-radius:11px;background:#ff7817;color:#172033;
+ font:700 14px/1.4 Inter,system-ui,sans-serif;cursor:pointer;
+ box-shadow:0 2px 4px #98380020;
+}
+#student-booking-form .pc-footer button[type=submit]::before{
+ content:"";width:11px;height:6px;border:solid currentColor;border-width:0 0 2px 2px;transform:translateY(-2px) rotate(-45deg)
+}
+#student-booking-form .pc-footer button[type=submit]:enabled:hover{background:#ff8b38}
+#student-booking-form .pc-footer button[type=submit]:focus-visible{outline:3px solid #172e50;outline-offset:3px}
+#student-booking-form .pc-footer button[type=submit]:disabled{background:#edf1f7;color:#59697c;box-shadow:none;opacity:1;cursor:not-allowed}
+@container(max-width:710px){#student-booking-form .pc-footer button[type=submit]{width:100%}}
